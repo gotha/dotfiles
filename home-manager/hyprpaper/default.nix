@@ -1,7 +1,6 @@
 { pkgs, ... }:
 let
-  wallpaperPkg = pkgs.callPackage ../../wallpaper { };
-  image = "${wallpaperPkg}/nix-wallpaper-nineish-solarized-dark.png";
+  image = "${pkgs.nixos-artwork.wallpapers.nineish-solarized-dark}/share/backgrounds/nixos/nix-wallpaper-nineish-solarized-dark.png";
 in
 {
 

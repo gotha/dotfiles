@@ -9,7 +9,6 @@ let
   userPackages = import ../../config/packages-user.nix { inherit pkgs stablePkgs; };
   linuxUserPackages = import ../../os/linux/packages-user.nix { inherit pkgs; };
   systemPackages = import ../../config/packages.nix { inherit pkgs; };
-  #wallpaperPkg = pkgs.callPackage ../../wallpaper { };
 in
 {
 
