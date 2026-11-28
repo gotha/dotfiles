@@ -29,6 +29,7 @@ in
 
   imports = [
     ../../os/default.nix
+    ../../os/darwin/default-browser.nix
     ../../os/darwin/homebrew.nix
     ../../os/darwin/system.nix
     {
