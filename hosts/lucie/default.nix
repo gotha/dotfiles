@@ -26,6 +26,7 @@ in
     ./nightly-build.nix
     ./observability.nix
     ./slskd.nix
+    ./transmission.nix
     ./tunnels.nix
     ./wireguard.nix
     ../../os/linux/efi.nix
@@ -86,7 +87,6 @@ in
     jellyfin
     jellyfin-web
     jellyfin-ffmpeg
-    transmission_4-gtk
   ];
 
   programs = {
