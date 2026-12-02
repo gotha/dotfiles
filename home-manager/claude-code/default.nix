@@ -9,6 +9,17 @@
   config,
   ...
 }:
+let
+  # Claude Code watches the directory *containing* its settings file. Writing
+  # these with home-manager's `.text` emits each one as its own top-level store
+  # path, so that directory resolves to /nix/store itself - and the watcher then
+  # re-enumerates all ~95k store entries on every store event, pinning 18 worker
+  # threads per running session at 100% CPU indefinitely.
+  # https://github.com/anthropics/claude-code/issues/98701
+  # Wrapping each file in its own store directory keeps the watched directory to
+  # a single entry.
+  storeFile = name: text: "${pkgs.writeTextDir name text}/${name}";
+in
 {
   imports = [ ../mcp ];
 
@@ -22,45 +33,47 @@
       ".claude/skills".source =
         config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/skills";
 
-      ".claude/settings.json".text = lib.generators.toJSON { } {
-        theme = "dark";
-        model = "claude-opus-5";
-        skipDangerousModePermissionPrompt = true;
-        includeCoAuthoredBy = false;
-        # Web / Remote Control sessions otherwise append a
-        # "Claude-Session: https://claude.ai/code/session_..." trailer to commits
-        # and a matching link to PR bodies. includeCoAuthoredBy does not cover it.
-        attribution.sessionUrl = false;
-        effortLevel = "xhigh";
+      ".claude/settings.json".source = storeFile "settings.json" (
+        lib.generators.toJSON { } {
+          theme = "dark";
+          model = "claude-opus-5";
+          skipDangerousModePermissionPrompt = true;
+          includeCoAuthoredBy = false;
+          # Web / Remote Control sessions otherwise append a
+          # "Claude-Session: https://claude.ai/code/session_..." trailer to commits
+          # and a matching link to PR bodies. includeCoAuthoredBy does not cover it.
+          attribution.sessionUrl = false;
+          effortLevel = "xhigh";
 
-        extraKnownMarketplaces = {
-          ponytail = {
-            source = {
-              source = "github";
-              repo = "DietrichGebert/ponytail";
+          extraKnownMarketplaces = {
+            ponytail = {
+              source = {
+                source = "github";
+                repo = "DietrichGebert/ponytail";
+              };
             };
           };
-        };
-        enabledPlugins = {
-          "ponytail@ponytail" = true;
-        };
+          enabledPlugins = {
+            "ponytail@ponytail" = true;
+          };
 
-        env = {
-          CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = "1";
-          CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
-          # effortLevel above is ignored while Opus 4.8's "launch effort pin"
-          # is active (it forces the per-model default of "high"). The env var
-          # takes top precedence and overrides the pin.
-          CLAUDE_CODE_EFFORT_LEVEL = "xhigh";
-        };
-      };
+          env = {
+            CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = "1";
+            CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
+            # effortLevel above is ignored while Opus 4.8's "launch effort pin"
+            # is active (it forces the per-model default of "high"). The env var
+            # takes top precedence and overrides the pin.
+            CLAUDE_CODE_EFFORT_LEVEL = "xhigh";
+          };
+        }
+      );
 
       # attribution.sessionUrl above stops Claude Code appending the trailer
-      # itself, but history written before that setting existed still carries it
-      # - dissona, zensourcer and handshake have dozens of such commits. Claude
-      # reads git log to match a repo's commit style and copies the trailer by
-      # hand, so the setting alone does not end it. Say so explicitly.
-      ".claude/CLAUDE.md".text = ''
+      # itself, but history written before that setting existed still carries it,
+      # and some repos have dozens of such commits. Claude reads git log to match
+      # a repo's commit style and copies the trailer by hand, so the setting
+      # alone does not end it. Say so explicitly.
+      ".claude/CLAUDE.md".source = storeFile "CLAUDE.md" ''
         ## Git commits
 
         Never put a `Claude-Session:` trailer, a `Co-Authored-By: Claude` line, or
