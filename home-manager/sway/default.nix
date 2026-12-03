@@ -5,7 +5,7 @@
   ...
 }:
 let
-  wallpaperPkg = pkgs.callPackage ../../wallpaper { };
+  wallpaperPkg = pkgs.nixos-artwork.wallpapers.nineish-solarized-dark;
   cfg = config.programs.sway.custom;
 in
 {
@@ -61,7 +61,7 @@ in
     xdg.configFile."sway/config".text =
       let
         baseConfig = builtins.readFile ./config;
-        wallpaperImage = "${wallpaperPkg}/nix-wallpaper-nineish-solarized-dark.png";
+        wallpaperImage = "${wallpaperPkg}/share/backgrounds/nixos/nix-wallpaper-nineish-solarized-dark.png";
         inherit (cfg) terminal;
       in
       builtins.replaceStrings [ "{{WALLPAPER}}" "{{TERMINAL}}" ] [ wallpaperImage terminal ] baseConfig
