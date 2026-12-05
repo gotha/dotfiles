@@ -18,6 +18,11 @@ let
     "keka"
     "keycastr"
     "kitty"
+    # Trackpad swipes between AeroSpace workspaces. nixpkgs has
+    # swipeaerospace, but there is no cache hit for it and building from
+    # source drags in the whole Swift toolchain, which fails to link
+    # swift-collections on aarch64-darwin.
+    "mediosz/tap/swipeaerospace"
     "nextcloud"
     "openwhispr"
     "rar"
@@ -35,6 +40,7 @@ let
     "fujiapple852/trippy"
     "FelixKratz/formulae"
     "jundot/omlx"
+    "mediosz/tap"
   ];
 
   brews = [

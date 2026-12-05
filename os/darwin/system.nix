@@ -94,10 +94,29 @@
       # typed option for — macOS Tahoe "Liquid Glass" tuning. Set via
       # CustomUserPreferences, equivalent to `defaults write -g <key> ...`.
       # Floats (4.0 / 8.0) match the original `-float` writes.
-      CustomUserPreferences.NSGlobalDomain = {
-        NSSplitViewItemSidebarDefaultsToFloatingAppearance = false;
-        NSSplitViewItemGlassMinimumCornerRadius = 4.0;
-        NSConvolutionOverride1 = 8.0;
+      CustomUserPreferences = {
+        NSGlobalDomain = {
+          NSSplitViewItemSidebarDefaultsToFloatingAppearance = false;
+          NSSplitViewItemGlassMinimumCornerRadius = 4.0;
+          NSConvolutionOverride1 = 8.0;
+        };
+
+        # TrackpadThreeFingerDrag above makes macOS move its own Spaces swipe,
+        # Mission Control and App Expose onto four fingers, since three are
+        # spoken for. SwipeAeroSpace has to use four fingers for the same
+        # reason - it reads raw multitouch, so three fingers would switch
+        # workspace during every window drag - which leaves it fighting the
+        # native Spaces swipe. Turn that one off: a four-finger horizontal
+        # swipe should move AeroSpace workspaces and nothing else.
+        #
+        # Mission Control keeps four-finger-up; SwipeAeroSpace's own overview
+        # is off in swipeaerospace.toml rather than contend for it.
+        #
+        # Both domains, because the built-in trackpad and a Magic Trackpad
+        # each read their own. nix-darwin's typed `trackpad` options cover
+        # neither key, hence CustomUserPreferences.
+        "com.apple.AppleMultitouchTrackpad".TrackpadFourFingerHorizSwipeGesture = 0;
+        "com.apple.driver.AppleBluetoothMultitouch.trackpad".TrackpadFourFingerHorizSwipeGesture = 0;
       };
     };
 

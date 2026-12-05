@@ -1,0 +1,61 @@
+# SwipeAeroSpace: trackpad swipes between AeroSpace workspaces.
+#
+# Deployed to ~/.config/swipeareospace/config.toml. That directory spelling is
+# upstream's own typo, not a mistake here. The file is watched and reloaded, so
+# edits land without restarting the app.
+#
+# Invalid TOML, an unknown key or a bad value makes the app discard the whole
+# file and fall back to its saved UserDefaults, surfacing the error in the
+# Settings window rather than on stderr. Every key is therefore spelled out
+# below, defaults included, so this file is the single source of truth and the
+# Settings UI cannot drift away from it.
+
+# --- Horizontal swipe ----------------------------------------------------
+
+# Finger travel needed to trigger a switch; lower is more sensitive.
+threshold = 1.0
+
+# Stop at the ends rather than jumping from the last workspace to the first.
+# aerospace.toml defines twenty, so wrapping is a long way back.
+wrap = false
+
+# Follow finger movement, matching trackpad scrolling.
+natural = true
+
+# aerospace.toml force-assigns twenty workspaces - 1-10 to the external 4K,
+# 11-20 to the built-in display - and most sit empty most of the time. Without
+# this a swipe walks through every one of them.
+skip-empty = true
+
+# Four, not the upstream default of three: system.nix sets
+# trackpad.TrackpadThreeFingerDrag, and this app reads raw multitouch events
+# rather than the gesture stream macOS hands to applications, so it would see
+# every three-finger window drag as a horizontal swipe and switch workspace
+# mid-drag. macOS itself moves Spaces, Mission Control and App Expose onto
+# four fingers for the same reason.
+#
+# system.nix turns the native four-finger Spaces swipe off so this is the only
+# thing listening on four fingers horizontally.
+fingers = "Four"
+
+# A longer swipe crosses several workspaces in one gesture.
+multiSwipe = true
+maxSteps = 5
+
+# --- Workspace overview --------------------------------------------------
+
+# Off, because there is no finger count left for it: three is taken by the
+# drag gesture, and four-finger-up is Mission Control, which stays. Set this
+# true with swipeUpFingers = "Four" if the AeroSpace overview is worth more
+# than Mission Control - macOS Spaces are largely unused under a tiling WM -
+# and add TrackpadFourFingerVertSwipeGesture = 0 next to the horizontal one in
+# system.nix so the two do not both fire.
+swipeUpOverview = false
+swipeUpFingers = "Four"
+show-empty-workspaces = false
+
+# --- Keyboard shortcuts --------------------------------------------------
+#
+# toggleOverviewShortcut, nextWorkspaceShortcut and prevWorkspaceShortcut are
+# deliberately left unset: alt-1 through alt-0 already switch workspaces in
+# aerospace.toml, and these would bind the same thing a second time, globally.

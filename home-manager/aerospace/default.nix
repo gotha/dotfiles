@@ -49,4 +49,15 @@ in
 
   xdg.configFile."aerospace/aerospace.toml".source = ./aerospace.toml;
 
+  # SwipeAeroSpace, installed as a Homebrew cask rather than from nixpkgs:
+  # it needs an Accessibility grant, and macOS keys that to the binary, so a
+  # stable /Applications path keeps the grant across upgrades where a store
+  # path would not. The misspelled directory is upstream's.
+  #
+  # Four-finger swipes, not three: TrackpadThreeFingerDrag is on, and the app
+  # reads raw multitouch, so three fingers would switch workspace during every
+  # window drag. os/darwin/system.nix turns off the native four-finger Spaces
+  # swipe so only this listens there.
+  xdg.configFile."swipeareospace/config.toml".source = ./swipeaerospace.toml;
+
 }
