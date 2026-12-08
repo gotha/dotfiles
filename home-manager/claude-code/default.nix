@@ -52,9 +52,26 @@ in
                 repo = "DietrichGebert/ponytail";
               };
             };
+            pm-skills = {
+              source = {
+                source = "github";
+                repo = "deanpeters/Product-Manager-Skills";
+              };
+            };
           };
           enabledPlugins = {
             "ponytail@ponytail" = true;
+
+            # pm-skills ships one plugin per skill. workshop-facilitation is the
+            # interaction protocol most of the others execute, not a see-also.
+            "user-story@pm-skills" = true;
+            "epic-breakdown-advisor@pm-skills" = true;
+            "prd-development@pm-skills" = true;
+            "workshop-facilitation@pm-skills" = true;
+            "assumption-mapping@pm-skills" = true;
+            "incoming-request-advisor@pm-skills" = true;
+            "decision-rights-matrix@pm-skills" = true;
+            "release-readiness@pm-skills" = true;
           };
 
           env = {
