@@ -12,8 +12,9 @@
 
 # --- Horizontal swipe ----------------------------------------------------
 
-# Finger travel needed to trigger a switch; lower is more sensitive.
-threshold = 1.0
+# Finger travel needed to switch, as a fraction of trackpad width - the app
+# multiplies this by 0.05, so 8.0 is 40% of the pad. Upstream's 1.0 is 5%.
+threshold = 8.0
 
 # Stop at the ends rather than jumping from the last workspace to the first.
 # aerospace.toml defines twenty, so wrapping is a long way back.
@@ -38,8 +39,12 @@ skip-empty = true
 # thing listening on four fingers horizontally.
 fingers = "Four"
 
-# A longer swipe crosses several workspaces in one gesture.
-multiSwipe = true
+# One switch per gesture, fired on lift. With multiSwipe on the app fires
+# Int(travel / threshold) switches live, mid-gesture, so a short swipe crossed
+# several workspaces at once.
+multiSwipe = false
+
+# Inert while multiSwipe is false, but still has to parse as 2-9.
 maxSteps = 5
 
 # --- Workspace overview --------------------------------------------------
