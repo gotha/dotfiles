@@ -172,6 +172,26 @@
         };
       };
 
+      # GlitchTip on lucie - errors, traces and logs from the Sentry client
+      # SDKs. See hosts/lucie/glitchtip.nix, which is where the port comes from.
+      #
+      # recommendedProxySettings earns its place here: GlitchTip resolves the
+      # reporting client from X-Forwarded-For, so without the chained header
+      # every event would be attributed to this droplet.
+      "sentry.dissona.app" = {
+        forceSSL = true;
+        enableACME = true;
+
+        locations."/" = {
+          proxyPass = "http://10.100.0.100:8000";
+          recommendedProxySettings = true;
+          extraConfig = ''
+            # Source maps and debug symbols are uploaded in one request.
+            client_max_body_size 100m;
+          '';
+        };
+      };
+
       # Old domain - redirect to dissona.app
       "dissona.hgeorgiev.com" = {
         forceSSL = true;

@@ -19,6 +19,7 @@ in
 
   imports = [
     ./bluetooth.nix
+    ./glitchtip.nix
     ./hardware-configuration.nix
     ./internal.nix
     ./litellm.nix

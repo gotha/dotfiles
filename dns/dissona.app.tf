@@ -7,7 +7,10 @@ locals {
   dissona_app = {
     "@/A"   = { ttl = 60, records = ["64.226.77.137"] }
     "www/A" = { ttl = 60, records = ["64.226.77.137"] }
-    "@/MX"  = { ttl = 70, records = ["10 mail.hgeorgiev.com."] }
+    # GlitchTip on lucie, which has no public address of its own - this is
+    # bastion, which proxies it over the VPN.
+    "sentry/A" = { ttl = 60, records = ["64.226.77.137"] }
+    "@/MX"     = { ttl = 70, records = ["10 mail.hgeorgiev.com."] }
     "@/NS" = {
       ttl = 60
       records = [
