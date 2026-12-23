@@ -183,7 +183,7 @@
         enableACME = true;
 
         locations."/" = {
-          proxyPass = "http://10.100.0.100:8000";
+          proxyPass = "http://10.100.0.100:27391";
           recommendedProxySettings = true;
           extraConfig = ''
             # Source maps and debug symbols are uploaded in one request.

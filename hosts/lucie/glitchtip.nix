@@ -32,9 +32,10 @@ in
 
       # Reached from bastion over wg0, which the firewall trusts outright. The
       # port is deliberately not in allowedTCPPorts, so nothing on the LAN or
-      # the internet talks to granian directly.
+      # the internet talks to granian directly. The port is below 32768 so that
+      # ip_local_port_range can never hand it out before granian binds.
       GRANIAN_HOST = "0.0.0.0";
-      GRANIAN_PORT = 8000;
+      GRANIAN_PORT = 27391;
 
       # Upstream leaves this as "*" and warns about it in its own settings.py.
       ALLOWED_HOSTS = domain;
