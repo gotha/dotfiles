@@ -19,13 +19,26 @@ locals {
         "ns3.second-ns.de.",
       ]
     }
-    "@/TXT" = { ttl = 60, records = ["\"v=spf1 mx a ip4:64.226.77.137 ~all\""] }
+    "@/TXT" = {
+      ttl = 60
+      records = [
+        "\"v=spf1 mx a ip4:64.226.77.137 ~all\"",
+        "\"brevo-code:f045fbd16a71c4b69334fa92a5ea4c57\"",
+      ]
+    }
     "_dmarc/TXT" = {
       ttl = 60
       records = [
-        "\"v=DMARC1; p=quarantine; rua=mailto:postmaster@dissona.app\"",
+        "\"v=DMARC1; p=quarantine; rua=mailto:postmaster@dissona.app,mailto:rua@dmarc.brevo.com\"",
       ]
     }
+    # Brevo signs with its own selectors; bastion keeps mail._domainkey below.
+    "brevo1._domainkey/CNAME" = { ttl = 60, records = ["b1.dissona-app.dkim.brevo.com."] }
+    "brevo2._domainkey/CNAME" = { ttl = 60, records = ["b2.dissona-app.dkim.brevo.com."] }
+    # Brevo click and image tracking; the targets only exist once it verifies.
+    "mail/CNAME"     = { ttl = 60, records = ["mail-dissona-app.brand.brevosend.com."] }
+    "r.mail/CNAME"   = { ttl = 60, records = ["mail-dissona-app.r.brand.brevosend.com."] }
+    "img.mail/CNAME" = { ttl = 60, records = ["mail-dissona-app.img.brand.brevosend.com."] }
     "mail._domainkey/TXT" = {
       ttl = 60
       records = [
