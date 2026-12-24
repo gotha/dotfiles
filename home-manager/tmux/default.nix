@@ -1,5 +1,7 @@
 { pkgs, ... }:
 {
+  imports = [ ./tmuxcc ];
+
   home.packages = with pkgs; [
     tmux
     git

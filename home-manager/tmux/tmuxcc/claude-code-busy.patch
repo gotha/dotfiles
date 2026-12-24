@@ -1,0 +1,118 @@
+--- a/src/parsers/claude_code.rs
++++ b/src/parsers/claude_code.rs
+@@ -387,9 +387,6 @@
+     }
+ 
+     fn parse_status(&self, content: &str) -> AgentStatus {
+-        // Title-based spinner detection in monitor/task.rs handles Processing state.
+-        // Here we only check for approval prompts, otherwise return Idle.
+-
+         // Check for approval prompts (highest priority)
+         if let Some((approval_type, details)) = self.detect_approval(content) {
+             return AgentStatus::AwaitingApproval {
+@@ -398,7 +395,31 @@
+             };
+         }
+ 
+-        // Default to Idle - title spinner detection will override to Processing if needed
++        // A running turn is detected from the pane body rather than from a
++        // spinner in the pane title. Claude Code sets the title to a static
++        // "✳ <task>" and leaves it there whether or not it is working, so the
++        // title check in monitor/task.rs can never fire.
++        //
++        // While a turn runs, the hint line at the bottom of the pane offers
++        // "esc to interrupt"; when it finishes, that offer goes away. Only the
++        // last few lines count, so the same words quoted higher up in a
++        // transcript are not mistaken for the hint.
++        let near_bottom: Vec<&str> = content.lines().rev().take(6).collect();
++        if near_bottom.iter().any(|l| l.contains("esc to interrupt")) {
++            // Just above it sits "<spinner> Spelunking… (20s · ↓ 1.1k tokens)".
++            // Name the activity from that when it is present, since it is the
++            // one thing in this row worth reading. The last match wins: finished
++            // tool calls leave "Running… (" lines of their own further up.
++            let activity = Regex::new(r"(?m)^\s*\S\s+(\p{L}+)…\s*\(")
++                .ok()
++                .and_then(|re| re.captures_iter(content).last())
++                .and_then(|cap| cap.get(1))
++                .map(|m| m.as_str().to_string())
++                .unwrap_or_else(|| "Working".to_string());
++
++            return AgentStatus::Processing { activity };
++        }
++
+         if content.trim().is_empty() {
+             AgentStatus::Unknown
+         } else {
+@@ -527,17 +548,69 @@
+ 
+     #[test]
+     fn test_parse_thinking() {
+-        // Note: parse_status returns Idle for non-approval content.
+-        // Processing state is detected by spinner in pane title (monitor/task.rs).
++        // Prose alone is not a running turn: with no interrupt hint at the
++        // bottom of the pane there is nothing to interrupt.
+         let parser = ClaudeCodeParser::new();
+         let content = "Thinking about the problem...";
+         let status = parser.parse_status(content);
+ 
+-        // Without approval prompt, content returns Idle
+         assert!(matches!(status, AgentStatus::Idle));
+     }
+ 
+     #[test]
++    fn test_processing_from_interrupt_hint() {
++        // Captured from a pane that was mid-turn.
++        let parser = ClaudeCodeParser::new();
++        let content = "  ⎿  Running…
++✢ Spelunking… (20s · ↓ 1.1k tokens)
++──────
++❯ 
++──────
++  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt
++";
++
++        match parser.parse_status(content) {
++            AgentStatus::Processing { activity } => assert_eq!(activity, "Spelunking"),
++            other => panic!("Expected Processing, got {:?}", other),
++        }
++    }
++
++    #[test]
++    fn test_idle_after_turn_finished() {
++        // The same pane once the turn ended: no interrupt hint, and the summary
++        // line reads "for <duration> · done", not "<gerund>…".
++        let parser = ClaudeCodeParser::new();
++        let content = "  Nothing is pushed; main is at 375253f.
++✻ Baked for 24m 10s · done 9:53 PM
++──────
++❯ 
++──────
++  ⏵⏵ bypass permissions on (shift+tab to cycle)
++";
++
++        assert!(matches!(parser.parse_status(content), AgentStatus::Idle));
++    }
++
++    #[test]
++    fn test_quoted_interrupt_hint_is_not_processing() {
++        // The words can appear in a transcript the agent printed earlier. Only
++        // the hint line at the bottom of the pane counts.
++        let parser = ClaudeCodeParser::new();
++        let content = "  the footer still read 'esc to interrupt' at that point
++✻ Churned for 57s · done 4:38 PM
++line
++line
++line
++line
++line
++line
++❯ 
++";
++
++        assert!(matches!(parser.parse_status(content), AgentStatus::Idle));
++    }
++
++    #[test]
+     fn test_parse_subagents() {
+         let parser = ClaudeCodeParser::new();
+         let content = r#"
