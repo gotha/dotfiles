@@ -29,6 +29,10 @@ let
   '';
 
   internalServices = {
+    # The k3s NodePort, not a host port - argocd-server runs in the cluster.
+    # Serves plain HTTP because the chart sets server.insecure.
+    argo.port = 30081;
+
     grafana.port = 32010;
     prometheus.port = 32020;
 
