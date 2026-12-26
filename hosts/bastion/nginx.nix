@@ -172,6 +172,42 @@
         };
       };
 
+      # The dev stack in k3s on lucie, behind its own nginx edge composing web
+      # and api onto one origin exactly as the compose stack does - so this
+      # proxies to a single port and needs no path routing. The NodePort comes
+      # from the dissona-dev charts in dissona-infra.
+      #
+      # Same proxy block as dissona.app above: same application, same edge
+      # config, so uploads, range requests and streaming need the same handling.
+      "dev.dissona.app" = {
+        forceSSL = true;
+        enableACME = true;
+
+        locations."/" = {
+          proxyPass = "http://10.100.0.100:30082";
+          extraConfig = ''
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Forwarded-Host $host;
+            proxy_set_header X-Forwarded-Port 443;
+
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+
+            client_max_body_size 1000M;
+
+            proxy_set_header Range $http_range;
+            proxy_set_header If-Range $http_if_range;
+            proxy_force_ranges on;
+
+            proxy_buffering off;
+          '';
+        };
+      };
+
       # GlitchTip on lucie - errors, traces and logs from the Sentry client
       # SDKs. See hosts/lucie/glitchtip.nix, which is where the port comes from.
       #

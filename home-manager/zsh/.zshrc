@@ -126,10 +126,12 @@ if [ -f "$HOME/.cargo/env" ]; then
   source "$HOME/.cargo/env"
 fi
 
-if [ $OSTYPE = "linux-gnu" ]; then
-  if [ $XDG_SESSION_TYPE = "wayland" ]; then
+if [ "$OSTYPE" = "linux-gnu" ]; then
+  # Unquoted, an unset XDG_SESSION_TYPE is a parse error that aborts the rest
+  # of this file - every alias below it included.
+  if [ "$XDG_SESSION_TYPE" = "wayland" ]; then
     alias pbcopy='wl-copy'
-    alias pbpaste='wp-paste'
+    alias pbpaste='wl-paste'
   else
     alias pbcopy='xclip -selection clipboard'
     alias pbpaste='xclip -selection clipboard -o'

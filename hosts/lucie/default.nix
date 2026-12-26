@@ -18,10 +18,12 @@ in
   };
 
   imports = [
+    ./argocd.nix
     ./bluetooth.nix
     ./glitchtip.nix
     ./hardware-configuration.nix
     ./internal.nix
+    ./k3s.nix
     ./litellm.nix
     ./nextcloud.nix
     ./nightly-build.nix
