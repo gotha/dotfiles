@@ -43,12 +43,30 @@ let
     otlpHttpPort
   ];
 
-  restrictPort =
+  # k3s's pod network - another container network on this host, like the
+  # Docker bridge above. Scoped to Loki alone (see sourcesFor): the dev stack's
+  # log collector pushes here, and nothing in the cluster needs Grafana,
+  # Prometheus, Tempo or the OTLP receivers, which share allowedSources.
+  podCidr = "10.42.0.0/16";
+
+  sourcesFor = port: allowedSources ++ lib.optional (port == lokiPort) podCidr;
+
+  # The rule bodies for one port: accept each allowed source, drop the rest.
+  ruleSpecs =
     port:
-    lib.concatStringsSep "\n" (
-      (map (src: "iptables -A INPUT -p tcp --dport ${toString port} -s ${src} -j ACCEPT") allowedSources)
-      ++ [ "iptables -A INPUT -p tcp --dport ${toString port} -j DROP" ]
-    );
+    (map (src: "-p tcp --dport ${toString port} -s ${src} -j ACCEPT") (sourcesFor port))
+    ++ [ "-p tcp --dport ${toString port} -j DROP" ];
+
+  addRules = lib.concatMapStringsSep "\n" (r: "iptables -A INPUT ${r}");
+
+  # extraCommands appends to INPUT, and the firewall reload flushes nixos-fw
+  # but never INPUT, so without a matching delete every rebuild stacks another
+  # copy of the block - and the oldest copy's catch-all DROP then shadows every
+  # rule added after it (which is how a correct ACCEPT can sit in the table and
+  # still be dead). The reload runs extraStopCommands before re-adding, so
+  # delete in a loop: strip every copy however many piled up, then startScript
+  # lays down exactly one. One `nixos-rebuild switch` converges the table.
+  delRules = lib.concatMapStringsSep "\n" (r: "while iptables -D INPUT ${r} 2>/dev/null; do :; done");
 in
 {
   # Grafana encrypts datasource credentials in its DB with this. NixOS 26.05
@@ -168,7 +186,18 @@ in
         # a bound. Deletion is a compactor job: retention_period on its own is
         # inert unless retention_enabled is set, and the compactor refuses to
         # start without delete_request_store.
-        limits_config.retention_period = "30d";
+        # 30d is the default; dev logs (labelled env=dev by the k3s collector)
+        # expire at 7d, which Loki does per-stream without multi-tenancy.
+        limits_config = {
+          retention_period = "30d";
+          retention_stream = [
+            {
+              selector = ''{env="dev"}'';
+              priority = 1;
+              period = "168h";
+            }
+          ];
+        };
 
         compactor = {
           working_directory = "${lokiDir}/compactor";
@@ -229,5 +258,8 @@ in
     };
   };
 
-  networking.firewall.extraCommands = lib.concatMapStringsSep "\n" restrictPort exposedPorts;
+  networking.firewall = {
+    extraCommands = lib.concatMapStringsSep "\n" (port: addRules (ruleSpecs port)) exposedPorts;
+    extraStopCommands = lib.concatMapStringsSep "\n" (port: delRules (ruleSpecs port)) exposedPorts;
+  };
 }
