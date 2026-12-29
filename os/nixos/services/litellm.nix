@@ -18,6 +18,16 @@
 let
   cfg = config.services.litellm.custom;
   modelListYaml = if cfg.modelList == "" then "[]" else "\n${cfg.modelList}";
+
+  # Accept the local networks, drop the rest. One body per rule, so the add and
+  # the delete below cannot drift apart.
+  fwSpecs =
+    (map (s: "-p tcp --dport ${toString cfg.port} -s ${s} -j ACCEPT") [
+      "127.0.0.1"
+      "192.168.0.0/16"
+      "10.100.0.0/24"
+    ])
+    ++ [ "-p tcp --dport ${toString cfg.port} -j DROP" ];
 in
 {
   options.services.litellm.custom = {
@@ -177,16 +187,18 @@ in
       '';
     };
 
-    # Firewall - only allow access from localhost, 192.168.*.* and 10.100.0.*
-    networking.firewall.extraCommands = ''
-      # Allow LiteLLM from localhost
-      iptables -A INPUT -p tcp --dport ${toString cfg.port} -s 127.0.0.1 -j ACCEPT
-      # Allow LiteLLM from 192.168.0.0/16
-      iptables -A INPUT -p tcp --dport ${toString cfg.port} -s 192.168.0.0/16 -j ACCEPT
-      # Allow LiteLLM from 10.100.0.0/24 (WireGuard)
-      iptables -A INPUT -p tcp --dport ${toString cfg.port} -s 10.100.0.0/24 -j ACCEPT
-      # Drop all other traffic to LiteLLM port
-      iptables -A INPUT -p tcp --dport ${toString cfg.port} -j DROP
-    '';
+    # Access limited to localhost, 192.168.*.* and 10.100.0.* (WireGuard).
+    #
+    # extraCommands appends to INPUT and the firewall reload flushes nixos-fw
+    # but never INPUT, so without a matching delete every rebuild stacks another
+    # copy of this block. The reload runs extraStopCommands before re-adding, so
+    # delete in a loop: strip every copy however many piled up, then one switch
+    # converges to a single block.
+    networking.firewall = {
+      extraCommands = lib.concatMapStringsSep "\n" (r: "iptables -A INPUT ${r}") fwSpecs;
+      extraStopCommands = lib.concatMapStringsSep "\n" (
+        r: "while iptables -D INPUT ${r} 2>/dev/null; do :; done"
+      ) fwSpecs;
+    };
   };
 }
