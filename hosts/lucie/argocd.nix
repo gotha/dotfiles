@@ -88,9 +88,14 @@ in
         source = {
           repoURL = repoUrl;
           path = "argocd/bootstrap";
-          # Temporary: back to "main" when the branch merges, or Argo errors as
-          # soon as it is deleted. The child Application is pinned to match.
-          targetRevision = "k8s-argocd-bootstrap";
+          # `dev` is permanent and is NOT on its way to "main". It is the
+          # environment boundary: the Applications in that directory deploy to
+          # dissona-dev and track this branch, while production's track "main",
+          # so a chart or template change reaches dev on push and production
+          # only on merge. Per-environment values files alone would not do
+          # that -- Argo diffs rendered manifests, and a shared template
+          # renders differently for both environments at once.
+          targetRevision = "dev";
         };
         destination = {
           server = "https://kubernetes.default.svc";
