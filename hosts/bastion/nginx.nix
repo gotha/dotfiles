@@ -144,7 +144,7 @@
         serverAliases = [ "www.dissona.app" ];
 
         locations."/" = {
-          proxyPass = "http://10.100.0.100:7679";
+          proxyPass = "http://10.100.0.100:30083";
           extraConfig = ''
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
