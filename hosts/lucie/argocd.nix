@@ -88,14 +88,24 @@ in
         source = {
           repoURL = repoUrl;
           path = "argocd/bootstrap";
-          # `dev` is permanent and is NOT on its way to "main". It is the
-          # environment boundary: the Applications in that directory deploy to
-          # dissona-dev and track this branch, while production's track "main",
-          # so a chart or template change reaches dev on push and production
-          # only on merge. Per-environment values files alone would not do
-          # that -- Argo diffs rendered manifests, and a shared template
-          # renders differently for both environments at once.
-          targetRevision = "dev";
+          # "main", NOT "dev", and the distinction is the point: this
+          # Application supplies the Application DEFINITIONS, not the charts.
+          #
+          # Those definitions include dissona-prod's. Each prod-* Application
+          # sets targetRevision = "main" for its own chart, so no chart or
+          # values change reaches production without a merge -- but the
+          # Application's own spec comes from whatever revision THIS reads. On
+          # "dev" that meant a push to dev could give production
+          # `automated: {prune, selfHeal}`, or delete prod-postgres.yaml and
+          # cascade through the finalizer to production's database, with no
+          # merge anywhere. The content was gated and the wiring was not.
+          #
+          # So: changing what an environment deploys is a push (dev's
+          # Applications track "dev"); changing HOW it deploys is a merge. The
+          # cost is that adding or editing a dev Application now needs a merge
+          # too, which is cheap -- Application manifests are stable once
+          # written, while charts and values change constantly.
+          targetRevision = "main";
         };
         destination = {
           server = "https://kubernetes.default.svc";
