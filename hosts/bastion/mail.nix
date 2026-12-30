@@ -22,9 +22,9 @@ in
     # The dovecot passwd-file, holding one BLF-CRYPT hash per mailbox. It goes
     # through sops rather than environment.etc because the latter stores its
     # content in /nix/store, which is world-readable - the 0600 on the /etc
-    # entry would not have protected the hashes from any local user. Cleartext
-    # for these lives in secrets/mailboxes.json, which aerc reads on the
-    # client side; regenerate a hash with `doveadm pw -s BLF-CRYPT -r 11`.
+    # entry would not have protected the hashes from any local user. No
+    # cleartext copy is kept; regenerate a hash with
+    # `doveadm pw -s BLF-CRYPT -r 11`. See README-mail.md for the full workflow.
     dovecot_users = {
       sopsFile = ./secrets/dovecot-users.enc;
       format = "binary";
@@ -188,6 +188,12 @@ in
         inet_protocols = "ipv4";
         mynetworks_style = "host";
 
+        # +tag subaddressing: a lookup of user+tag@domain that misses falls back
+        # to user@domain, so testuser+test1@, testuser+test2@ etc. all land in
+        # the one testuser mailbox while keeping the tag visible in the headers.
+        # Global across all three domains; none has a literal + in a local part.
+        recipient_delimiter = "+";
+
         # TLS settings for incoming connections (server)
         smtpd_tls_chain_files = [
           "${certDir}/key.pem"
@@ -284,6 +290,10 @@ in
           me@${domain}            ${domain}/me/Maildir/
           contacts@${dissonaDomain}    ${dissonaDomain}/contacts/Maildir/
           no-reply@${dissonaDomain}    ${dissonaDomain}/no-reply/Maildir/
+          # Local sink for dissona's test mail. A local recipient is delivered
+          # to this Maildir and never consults the Brevo relayhost, which is
+          # only used for remote recipients.
+          testuser@${dissonaDomain}    ${dissonaDomain}/testuser/Maildir/
           gotha@${snugbgDomain}        ${snugbgDomain}/gotha/Maildir/
           contacts@${snugbgDomain}     ${snugbgDomain}/contacts/Maildir/
         '';

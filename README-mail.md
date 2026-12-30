@@ -47,24 +47,23 @@ To configure PTR (reverse DNS) set the name of the droplet in Digitalocean to ma
 
 ## 4. Add or Rotate Mail Users
 
-Passwords live in two encrypted files and must be kept in sync:
+Mailbox passwords are stored as BLF-CRYPT hashes in the dovecot passwd-file,
+`hosts/bastion/secrets/dovecot-users.enc`, deployed to bastion as
+`/run/secrets/dovecot_users`. No cleartext copy is kept in the repo - keep the
+password itself in your password manager.
 
-- `secrets/mailboxes.json` - cleartext, read by aerc on the client side
-- `hosts/bastion/secrets/dovecot-users` - the dovecot passwd-file of BLF-CRYPT hashes,
-  deployed to bastion as `/run/secrets/dovecot_users`
-
-Both are gitignored; only their `.enc` counterparts are committed.
+Editing that file needs a key that can decrypt bastion secrets. Per
+`.sops.yaml` those are only the bastion host key and the offline breakglass
+key - no workstation key is a recipient - so run `sops` either with the
+breakglass key (`SOPS_AGE_KEY_FILE=...`) or on bastion itself.
 
 ```sh
-# 1. Add or change the cleartext password
-$EDITOR secrets/mailboxes.json
-sops -e secrets/mailboxes.json > secrets/mailboxes.enc.json
-
-# 2. Generate the matching hash and put it in the passwd-file as
-#    user@domain:{BLF-CRYPT}$2y$11$...
+# 1. Generate a hash for the new password
 doveadm pw -s BLF-CRYPT -r 11
-$EDITOR hosts/bastion/secrets/dovecot-users
-sops -e hosts/bastion/secrets/dovecot-users > hosts/bastion/secrets/dovecot-users.enc
+
+# 2. Add or change the line, as user@domain:{BLF-CRYPT}$2y$11$...
+#    sops decrypts into $EDITOR and re-encrypts to the same recipients on save.
+sops hosts/bastion/secrets/dovecot-users.enc
 
 # 3. Verify a hash matches its password before deploying
 doveadm pw -t '{BLF-CRYPT}$2y$11$...' -p 'the-password'
