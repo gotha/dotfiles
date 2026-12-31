@@ -1,6 +1,7 @@
 {
   "uid": "dissona-logs",
   "title": "Dissona - Logs",
+  "description": "Both environments, pivoted on the env label Alloy derives from the namespace. Note the retention split: prod keeps 30d, dev 7d (retention_stream in observability.nix), so a 30d range on dev shows a week and then nothing.",
   "tags": ["dissona", "loki"],
   "timezone": "browser",
   "schemaVersion": 41,
@@ -11,11 +12,22 @@
   "templating": {
     "list": [
       {
-        "name": "container",
-        "label": "Container",
+        "name": "env",
+        "label": "Environment",
         "type": "query",
         "datasource": { "type": "loki", "uid": "loki" },
-        "query": "label_values(container_name)",
+        "query": "label_values({job=\"k8s\"}, env)",
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "current": { "text": "prod", "value": "prod" }
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "loki" },
+        "query": "label_values({job=\"k8s\", env=\"$env\"}, service)",
         "refresh": 2,
         "multi": true,
         "includeAll": true,
@@ -37,7 +49,7 @@
           "refId": "A",
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "instant",
-          "expr": "sum(count_over_time({job=\"docker\", container_name=~\"$container\"} | detected_level=~\"error|critical|fatal\" [$__range]))"
+          "expr": "sum(count_over_time({env=\"$env\", job=\"k8s\", service=~\"$service\"} | detected_level=~\"error|critical|fatal\" [$__range]))"
         }
       ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
@@ -63,7 +75,7 @@
           "refId": "A",
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "instant",
-          "expr": "sum(count_over_time({job=\"docker\", container_name=~\"$container\"} | detected_level=~\"warn\" [$__range]))"
+          "expr": "sum(count_over_time({env=\"$env\", job=\"k8s\", service=~\"$service\"} | detected_level=~\"warn\" [$__range]))"
         }
       ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
@@ -89,7 +101,7 @@
           "refId": "A",
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "instant",
-          "expr": "sum(count_over_time({job=\"docker\", container_name=~\"$container\"} | detected_level=~\"info|debug\" [$__range]))"
+          "expr": "sum(count_over_time({env=\"$env\", job=\"k8s\", service=~\"$service\"} | detected_level=~\"info|debug\" [$__range]))"
         }
       ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none" },
@@ -99,7 +111,7 @@
       "id": 4,
       "type": "stat",
       "title": "Unclassified",
-      "description": "Lines Loki could not assign a level to - nginx access logs and Postgres both land here.",
+      "description": "Lines Loki could not assign a level to - edge (nginx access logs, which have no level) and postgres (its LOG:/ERROR: token is not a level field) both land here.",
       "datasource": { "type": "loki", "uid": "loki" },
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
       "targets": [
@@ -107,7 +119,7 @@
           "refId": "A",
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "instant",
-          "expr": "sum(count_over_time({job=\"docker\", container_name=~\"$container\"} | detected_level=\"unknown\" [$__range]))"
+          "expr": "sum(count_over_time({env=\"$env\", job=\"k8s\", service=~\"$service\"} | detected_level=\"unknown\" [$__range]))"
         }
       ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none" },
@@ -126,7 +138,7 @@
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "range",
           "legendFormat": "{{detected_level}}",
-          "expr": "sum by (detected_level) (count_over_time({job=\"docker\", container_name=~\"$container\"} [$__auto]))"
+          "expr": "sum by (detected_level) (count_over_time({env=\"$env\", job=\"k8s\", service=~\"$service\"} [$__auto]))"
         }
       ],
       "options": {
@@ -151,7 +163,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Warnings and errors by container",
+      "title": "Warnings and errors by service",
       "datasource": { "type": "loki", "uid": "loki" },
       "gridPos": { "h": 9, "w": 12, "x": 0, "y": 13 },
       "targets": [
@@ -159,8 +171,8 @@
           "refId": "A",
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "range",
-          "legendFormat": "{{container_name}}",
-          "expr": "sum by (container_name) (count_over_time({job=\"docker\", container_name=~\"$container\"} | detected_level=~\"warn|error|critical|fatal\" [$__auto]))"
+          "legendFormat": "{{service}}",
+          "expr": "sum by (service) (count_over_time({env=\"$env\", job=\"k8s\", service=~\"$service\"} | detected_level=~\"warn|error|critical|fatal\" [$__auto]))"
         }
       ],
       "options": {
@@ -175,8 +187,8 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "HTTP status (nginx edge)",
-      "description": "nginx access logs carry no level, so status code is the health signal instead.",
+      "title": "HTTP status (edge)",
+      "description": "nginx access logs carry no level, so status code is the health signal instead. Fixed to service=edge, so the Service picker does not apply here.",
       "datasource": { "type": "loki", "uid": "loki" },
       "gridPos": { "h": 9, "w": 12, "x": 12, "y": 13 },
       "targets": [
@@ -185,7 +197,7 @@
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "range",
           "legendFormat": "{{status}}",
-          "expr": "sum by (status) (count_over_time({container_name=\"prod-dissona-nginx\"} | pattern `<_> <_> <_> [<_>] \"<_>\" <status> <_>` | status != \"\" [$__auto]))"
+          "expr": "sum by (status) (count_over_time({env=\"$env\", job=\"k8s\", service=\"edge\"} | pattern `<_> <_> <_> [<_>] \"<_>\" <status> <_>` | status != \"\" [$__auto]))"
         }
       ],
       "options": {
@@ -212,7 +224,7 @@
           "refId": "A",
           "datasource": { "type": "loki", "uid": "loki" },
           "queryType": "range",
-          "expr": "{job=\"docker\", container_name=~\"$container\"} | detected_level=~\"warn|error|critical|fatal\""
+          "expr": "{env=\"$env\", job=\"k8s\", service=~\"$service\"} | detected_level=~\"warn|error|critical|fatal\""
         }
       ],
       "options": {
