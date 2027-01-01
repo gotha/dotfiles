@@ -1,6 +1,7 @@
 { pkgs, ... }:
 with pkgs;
 [
+  antigravity-cli
   chromium
   dbeaver-bin
   gimp
