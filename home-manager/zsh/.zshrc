@@ -183,8 +183,6 @@ if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook zsh)"
 fi
 
-alias ask="chatgpt"
-
 # Source every *.zsh snippet under ~/.config/zsh/ (managed by home-manager
 # modules). The (N) glob qualifier makes the expansion silent if empty.
 for f in $HOME/.config/zsh/*.zsh(N); do
