@@ -19,6 +19,11 @@ let
   otlpGrpcPort = 32047;
   otlpHttpPort = 32048;
 
+  # Loopback-only, so these keep the exporters' upstream defaults rather than
+  # joining the 320xx block above - nothing off-host addresses them.
+  nodePort = 9100;
+  gpuPort = 9835;
+
   lokiDir = "/var/lib/loki";
   tempoDir = "/var/lib/tempo";
 
@@ -144,15 +149,57 @@ in
       listenAddress = "0.0.0.0";
       globalConfig.scrape_interval = "15s";
 
-      # Only scrapes itself for now. Docker services that expose /metrics get
-      # added here as further jobs, pointing at the port they publish on the
-      # host.
+      # 15d is Prometheus's own default and too short to answer "was it this
+      # busy last month". ~2.5k series at 15s costs well under a GB over this
+      # window, which is nothing against the root filesystem - but that
+      # filesystem is the one at 89%, so this is a bound rather than "keep
+      # everything".
+      retentionTime = "90d";
+
+      # Docker services that expose /metrics get added here as further jobs,
+      # pointing at the port they publish on the host.
       scrapeConfigs = [
         {
           job_name = "prometheus";
           static_configs = [ { targets = [ "127.0.0.1:${toString prometheusPort}" ]; } ];
         }
+        {
+          job_name = "node";
+          static_configs = [ { targets = [ "127.0.0.1:${toString nodePort}" ]; } ];
+        }
+        {
+          job_name = "nvidia-gpu";
+          static_configs = [ { targets = [ "127.0.0.1:${toString gpuPort}" ]; } ];
+        }
       ];
+
+      # Host metrics for the "lucie - host" dashboard. Both listen on loopback
+      # and so are absent from exposedPorts above: Prometheus scrapes them from
+      # this host, and default.nix trusts wg0 and tun-twingate wholesale, so a
+      # 0.0.0.0 bind (the module default) would publish them to the VPN.
+      exporters = {
+        node = {
+          enable = true;
+          listenAddress = "127.0.0.1";
+          port = nodePort;
+          extraFlags = [
+            # Upstream's default excludes docker's mounts but not kubelet's, and
+            # k3s keeps ~185 of them here - every one its own filesystem series.
+            "--collector.filesystem.mount-points-exclude=^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|var/lib/containers/storage/.+|var/lib/kubelet/.+)($|/)"
+            # One veth per pod, named afresh on each restart, so without this the
+            # netdev series turn over every time anything in the cluster cycles.
+            "--collector.netdev.device-exclude=^(veth|cali|cni|flannel|br-|virbr)"
+          ];
+        };
+
+        # Shells out to nvidia-smi; the module points it at
+        # hardware.nvidia.package.bin by default, so it needs no path here.
+        nvidia-gpu = {
+          enable = true;
+          listenAddress = "127.0.0.1";
+          port = gpuPort;
+        };
+      };
     };
 
     loki = {
