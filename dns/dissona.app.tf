@@ -12,6 +12,9 @@ locals {
     "sentry/A" = { ttl = 60, records = ["64.226.77.137"] }
     # The dev stack in k3s on lucie, reached the same way.
     "dev/A" = { ttl = 60, records = ["64.226.77.137"] }
+    # Status pages, also on lucie behind bastion.
+    "status/A"     = { ttl = 60, records = ["64.226.77.137"] }
+    "status.dev/A" = { ttl = 60, records = ["64.226.77.137"] }
     "@/MX"     = { ttl = 70, records = ["10 mail.hgeorgiev.com."] }
     "@/NS" = {
       ttl = 60
