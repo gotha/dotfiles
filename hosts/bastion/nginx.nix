@@ -208,6 +208,30 @@
         };
       };
 
+      # The Gatus status page for each environment, in k3s on lucie. Gatus
+      # serves a plain page over HTTP, so unlike the app vhosts above there is
+      # nothing here about uploads, ranges or websockets. The NodePorts come
+      # from values/{prod,dev}/gatus.yaml in dissona-infra.
+      "status.dissona.app" = {
+        forceSSL = true;
+        enableACME = true;
+
+        locations."/" = {
+          proxyPass = "http://10.100.0.100:30091";
+          recommendedProxySettings = true;
+        };
+      };
+
+      "status.dev.dissona.app" = {
+        forceSSL = true;
+        enableACME = true;
+
+        locations."/" = {
+          proxyPass = "http://10.100.0.100:30092";
+          recommendedProxySettings = true;
+        };
+      };
+
       # GlitchTip on lucie - errors, traces and logs from the Sentry client
       # SDKs. See hosts/lucie/glitchtip.nix, which is where the port comes from.
       #
